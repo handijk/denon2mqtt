@@ -1,7 +1,7 @@
 import {test, describe} from 'node:test';
 import assert from 'node:assert/strict';
 
-import {commandLines, formatVolume, parseLine, parseVolume, QUERIES} from '../lib/protocol.js';
+import {commandLines, confirmation, formatVolume, parseLine, parseVolume, QUERIES} from '../lib/protocol.js';
 
 describe('lines from the receiver', () => {
     test('what an AVR-X2500H answers to the full query', () => {
@@ -103,6 +103,29 @@ describe('commands', () => {
     test('raw is off unless asked for', () => {
         assert.throws(() => commandLines(['raw'], 'PWON'), /--raw-set/);
         assert.deepEqual(commandLines(['raw'], ' PSBAS 55 ', {rawSet: true}), ['PSBAS 55']);
+    });
+
+    test('what the receiver must report for a command to count as taken', () => {
+        const check = (parts, value, options) => confirmation(parts, commandLines(parts, value, options)[0]);
+        // it reports a state in the words of the command that sets it
+        assert.deepEqual(check(['power'], 'off'), {query: 'PW?', item: 'power', value: 'STANDBY'});
+        assert.deepEqual(check(['main_power'], 'on'), {query: 'ZM?', item: 'main_power', value: 'ON'});
+        assert.deepEqual(check(['volume'], 40.5), {query: 'MV?', item: 'volume', value: 40.5});
+        assert.deepEqual(check(['volume'], 120, {volumeMax: 60}), {query: 'MV?', item: 'volume', value: 60});
+        assert.deepEqual(check(['muted'], false), {query: 'MU?', item: 'muted', value: false});
+        assert.deepEqual(check(['input'], 'cbl/sat'), {query: 'SI?', item: 'input', value: 'CBL/SAT'});
+        assert.deepEqual(check(['video_input'], 'off'), {query: 'SV?', item: 'video_input', value: 'OFF'});
+        assert.deepEqual(check(['zone2', 'power'], 'on'), {query: 'Z2?', item: 'zone2/power', value: 'ON'});
+        assert.deepEqual(check(['zone2', 'volume'], 45), {query: 'Z2?', item: 'zone2/volume', value: 45});
+        assert.deepEqual(check(['zone2', 'input'], 'net'), {query: 'Z2?', item: 'zone2/input', value: 'NET'});
+        assert.deepEqual(check(['zone3', 'muted'], true), {query: 'Z3MU?', item: 'zone3/muted', value: true});
+        // a step names no value; a sound mode comes back as the mode the receiver picks
+        assert.deepEqual(check(['volume'], 'up'), {query: 'MV?', item: 'volume'});
+        assert.deepEqual(check(['zone2', 'volume'], 'down'), {query: 'Z2?', item: 'zone2/volume'});
+        assert.deepEqual(check(['sound_mode'], 'movie'), {query: 'MS?', item: 'sound_mode'});
+        // a zone source the line parser reads as something else is not a value to wait for
+        assert.deepEqual(check(['zone2', 'input'], 'on'), {query: 'Z2?', item: 'zone2/input'});
+        assert.equal(check(['raw'], 'PSBAS 55', {rawSet: true}), null);
     });
 
     test('the query sets', () => {

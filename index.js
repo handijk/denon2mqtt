@@ -15,6 +15,7 @@ import {AvrConnection} from './lib/avr.js';
 import {AvrBridge} from './lib/bridge.js';
 import {parsePinned} from './lib/devices.js';
 import {discoveryModel} from './lib/hadiscovery.js';
+import {withResult} from './lib/result.js';
 
 handleInstall(config);
 
@@ -36,7 +37,11 @@ const adapter = createAdapter({
             inputs: config.inputs,
             soundModes: config.soundModes,
         }),
-    onSet: (parts, value) => bridge.handleSet(parts, value),
+    // every command is answered on result/<path>: ok, or why not
+    onSet: withResult(
+        (parts, result) => adapter.publish(adapter.topic('result', ...parts), result),
+        (parts, value) => bridge.handleSet(parts, value),
+    ),
     onShutdown: () => bridge.stop(),
 });
 
