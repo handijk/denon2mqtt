@@ -1,6 +1,6 @@
 {
   "name": "denon2mqtt",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Interface between Denon and Marantz AV receivers (the telnet protocol on port 23) and MQTT",
   "type": "module",
   "main": "index.js",

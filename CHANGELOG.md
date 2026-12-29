@@ -1,5 +1,39 @@
 # Changelog
 
+## 0.2.0
+
+### Added
+
+- Command results: every `set/<device>/<item>` is answered once on `result/<device>/<item>` with
+  `{"ok": true, "ts": ...}` or `{"ok": false, "error": "...", "ts": ...}`, not retained. `ok: true`
+  means the receiver reported what the command asked for: after the command line the query for
+  the item is written, and the receiver gets 3 s to report it. Until now a command was logged as
+  sent when its line was queued, a failed one left one warn line in the log, and nothing was on
+  MQTT either way.
+- A lint rule: a `catch` or `.catch()` takes the error and uses it.
+
+### Changed
+
+- `online` becomes `true` when the receiver says something on a new connection, not when the
+  connection opens: whatever takes the connection and says nothing is not shown as a receiver.
+- Two names in `--devices` that give the same topic are refused at start. The second receiver was
+  skipped with a warn line and had no topics to show it.
+- The info line of a command is written when the receiver has reported, with what it reported.
+
+### Fixed
+
+- A receiver that went away without closing its connection (the mains switch) stayed `online`
+  with its last power, volume and input until the system gave up on the connection, many minutes
+  later. A state query that brings no line is now noticed at the next one: within two poll
+  intervals the receiver is offline and the connection is tried again.
+- A command to a receiver in standby was logged as sent while the receiver did nothing with it.
+  It now fails with what the receiver reports instead.
+- Command lines that were waiting when the connection went were dropped after being logged as
+  sent, and a line the socket refused was dropped with a warn line while the queue went on. Both
+  now fail the command they belong to.
+- `online` is set to `false` for every receiver when denon2mqtt stops.
+- A volume outside `0` to `--volume-max` is still sent as the limit, and now said in the log.
+
 ## 0.1.0
 
 ### Added
