@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.1
+
+### Fixed
+
+- The connection tests passed on Node 24 and failed on Node 20 and 22: the connection's timers do
+  not keep a process alive, and in the tests nothing else did. The bridge itself is the same as
+  0.2.0, which for that reason was never published to npm; its image was.
+
 ## 0.2.0
 
 ### Added

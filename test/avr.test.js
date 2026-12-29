@@ -1,4 +1,4 @@
-import {test, describe} from 'node:test';
+import {test, describe, before, after} from 'node:test';
 import assert from 'node:assert/strict';
 import {EventEmitter} from 'node:events';
 
@@ -80,6 +80,15 @@ function connection(world, extra = {}) {
 }
 
 describe('receiver connection', () => {
+    // The connection's own timers do not keep a process alive (unref): in the bridge the sockets
+    // do that. Here nothing else does, and on Node 22 a test that waits for a command behind the
+    // pause between two lines ends with "the event loop has already resolved".
+    let alive;
+    before(() => {
+        alive = setInterval(() => {}, 1000);
+    });
+    after(() => clearInterval(alive));
+
     test('connects, asks for the state with a pause between the lines, splits what comes back', async () => {
         const world = {sockets: [], written: [], refuse: false};
         const {c, events} = connection(world);
